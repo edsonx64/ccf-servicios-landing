@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { QuoteLead, QuoteSummary } from '../types';
 import { Send, MessageSquare, CheckCircle, Calendar, Sparkles, ShieldCheck } from 'lucide-react';
+import { TurnstileWidget } from './TurnstileWidget';
 
 interface ContactFormProps {
   initialQuoteData: QuoteSummary | null;
@@ -24,10 +25,12 @@ export const ContactForm: React.FC<ContactFormProps> = ({
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetVersion, setTurnstileResetVersion] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !phone.trim() || !brand.trim() || isSubmitting) return;
+    if (!name.trim() || !email.trim() || !phone.trim() || !brand.trim() || !turnstileToken || isSubmitting) return;
 
     const newLead: QuoteLead = {
       id: `COT-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -59,15 +62,18 @@ export const ContactForm: React.FC<ContactFormProps> = ({
           location: location.trim(),
           message: message.trim(),
           quote: initialQuoteData,
+          turnstileToken,
         }),
       });
       const result: { error?: string } = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos enviar tu solicitud. Inténtalo nuevamente.');
       onSubmitLead(newLead);
       setSubmitted(true);
+      setTurnstileToken('');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'No pudimos enviar tu solicitud. Inténtalo nuevamente.');
     } finally {
+      setTurnstileResetVersion(version => version + 1);
       setIsSubmitting(false);
     }
   };
@@ -263,9 +269,10 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                 </div>
 
                 <div className="pt-2 space-y-2.5">
+                  <TurnstileWidget action="proposal" onToken={setTurnstileToken} resetVersion={turnstileResetVersion} />
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !turnstileToken || !import.meta.env.VITE_TURNSTILE_SITE_KEY}
                     className="w-full py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#E0445C] hover:bg-[#c9354b] disabled:opacity-60 rounded transition-all shadow-lg shadow-[#E0445C]/25 flex items-center justify-center gap-2"
                   >
                     <Send className="w-4 h-4" />

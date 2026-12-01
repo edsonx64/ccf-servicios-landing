@@ -3,6 +3,7 @@ import express from 'express';
 import { Pool, type PoolClient } from 'pg';
 import path from 'node:path';
 import process from 'node:process';
+import { randomUUID } from 'node:crypto';
 import { createCalendarMeeting, deleteCalendarMeeting, sendBookingEmail, sendProposalEmail, summarizeGoogleError } from './googleIntegration';
 import type { QuoteSummary } from './types';
 
@@ -29,6 +30,66 @@ const availableSlots = new Set([
 ]);
 
 app.use(express.json({ limit: '40kb' }));
+
+const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+const rateLimit = (limit: number, windowMs: number) => (request: express.Request, response: express.Response, next: express.NextFunction) => {
+  const now = Date.now();
+  const key = `${request.path}:${request.ip}`;
+  let bucket = rateLimitBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    rateLimitBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  if (bucket.count > limit) {
+    response.setHeader('Retry-After', Math.ceil((bucket.resetAt - now) / 1000));
+    response.status(429).json({ error: 'Demasiadas solicitudes. Espera un momento e inténtalo nuevamente.' });
+    return;
+  }
+  if (rateLimitBuckets.size > 10000) {
+    for (const [bucketKey, value] of rateLimitBuckets) {
+      if (value.resetAt <= now) rateLimitBuckets.delete(bucketKey);
+    }
+  }
+  next();
+};
+
+const verifyTurnstile = async (token: unknown, remoteIp: string, expectedAction: 'proposal' | 'booking') => {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret || typeof token !== 'string' || token.length === 0 || token.length > 2048) return false;
+  try {
+    const body = new URLSearchParams({ secret, response: token, idempotency_key: randomUUID() });
+    if (remoteIp) body.set('remoteip', remoteIp);
+    const result = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!result.ok) return false;
+    const data = await result.json() as { success?: boolean; action?: string };
+    return data.success === true && data.action === expectedAction;
+  } catch {
+    return false;
+  }
+};
+
+const requireTurnstile = (action: 'proposal' | 'booking') => async (
+  request: express.Request,
+  response: express.Response,
+  next: express.NextFunction,
+) => {
+  const body = request.body as Record<string, unknown> | null;
+  if (!process.env.TURNSTILE_SECRET_KEY) {
+    response.status(503).json({ error: 'La verificación anti-bot no está configurada.' });
+    return;
+  }
+  if (!await verifyTurnstile(body?.turnstileToken, request.ip || '', action)) {
+    response.status(400).json({ error: 'No se pudo verificar la solicitud. Completa nuevamente la verificación anti-bot.' });
+    return;
+  }
+  next();
+};
 
 const parseQuoteSummary = (value: unknown): QuoteSummary | null | undefined => {
   if (value === undefined || value === null) return null;
@@ -63,7 +124,7 @@ app.get('/api/health', async (_request, response) => {
   }
 });
 
-app.post('/api/proposals', async (request, response) => {
+app.post('/api/proposals', rateLimit(5, 10 * 60 * 1000), requireTurnstile('proposal'), async (request, response) => {
   const body = request.body as Record<string, unknown> | null;
   if (!body || typeof body !== 'object') {
     response.status(400).json({ error: 'No se recibieron datos válidos para la solicitud.' });
@@ -91,7 +152,7 @@ app.post('/api/proposals', async (request, response) => {
   }
 });
 
-app.post('/api/bookings', async (request, response) => {
+app.post('/api/bookings', rateLimit(5, 10 * 60 * 1000), requireTurnstile('booking'), async (request, response) => {
   const body: unknown = request.body;
   if (!body || typeof body !== 'object') {
     response.status(400).json({ error: 'No se recibieron datos válidos para la reserva.' });

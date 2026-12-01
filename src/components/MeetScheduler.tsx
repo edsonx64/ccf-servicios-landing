@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar, Clock, Video, CheckCircle, Phone, X } from 'lucide-react';
 import { MeetBooking, QuoteSummary } from '../types';
+import { TurnstileWidget } from './TurnstileWidget';
 
 interface MeetSchedulerProps {
   isOpen: boolean;
@@ -77,12 +78,14 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [emailWarning, setEmailWarning] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetVersion, setTurnstileResetVersion] = useState(0);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !brand.trim() || !email.trim() || !phone.trim() || isSubmitting) return;
+    if (!name.trim() || !brand.trim() || !email.trim() || !phone.trim() || !turnstileToken || isSubmitting) return;
 
     setIsSubmitting(true);
     setSubmitError('');
@@ -98,6 +101,7 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
           date: selectedDate,
           timeSlot: selectedSlot,
           quote: quoteSummary,
+          turnstileToken,
         }),
       });
       const result: {
@@ -113,6 +117,7 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
       }
 
       setConfirmedBooking(result.booking);
+      setTurnstileToken('');
       setEmailWarning(result.emailSent === false
         ? result.warning || 'La cita quedó confirmada, pero no se pudo enviar el correo.'
         : '');
@@ -123,6 +128,7 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
           : 'No pudimos guardar tu reserva. Inténtalo nuevamente.',
       );
     } finally {
+      setTurnstileResetVersion(version => version + 1);
       setIsSubmitting(false);
     }
   };
@@ -326,13 +332,14 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
 
               {/* Submit CTA */}
               <div className="pt-2">
+                <TurnstileWidget action="booking" onToken={setTurnstileToken} resetVersion={turnstileResetVersion} />
                 {submitError && (
                   <p role="alert" className="mb-3 text-xs text-red-400">{submitError}</p>
                 )}
                 {isSubmitting && <p role="status" className="mb-3 text-xs text-neutral-300">Guardando reserva…</p>}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !turnstileToken || !import.meta.env.VITE_TURNSTILE_SITE_KEY}
                   className="w-full py-3 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#E0445C] hover:bg-[#c9354b] disabled:opacity-60 disabled:cursor-wait rounded transition-all shadow-lg shadow-[#E0445C]/25 flex items-center justify-center gap-2"
                 >
                   <Video className="w-4 h-4" />
