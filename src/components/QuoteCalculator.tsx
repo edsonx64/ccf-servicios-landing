@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SERVICES_LIST } from '../data/servicesData';
-import { ServiceItem } from '../types';
+import { QuoteSummary, ServiceItem } from '../types';
 import { 
   Calculator, 
   CheckSquare, 
@@ -19,14 +19,9 @@ interface QuoteCalculatorProps {
   selectedServices: string[];
   onToggleService: (serviceId: string) => void;
   onApplyPreset: (serviceIds: string[]) => void;
-  onProceedToForm: (summary: {
-    serviceNames: string[];
-    scale: string;
-    totalUSD: number;
-    totalBOB: number;
-    timeline: string;
-  }) => void;
+  onProceedToForm: (summary: QuoteSummary) => void;
   onOpenScheduler: () => void;
+  onScheduleQuote: (summary: QuoteSummary) => void;
 }
 
 export const QuoteCalculator: React.FC<QuoteCalculatorProps> = ({
@@ -34,7 +29,8 @@ export const QuoteCalculator: React.FC<QuoteCalculatorProps> = ({
   onToggleService,
   onApplyPreset,
   onProceedToForm,
-  onOpenScheduler
+  onOpenScheduler,
+  onScheduleQuote
 }) => {
   const [businessScale, setBusinessScale] = useState<'boutique' | 'growing' | 'chain'>('growing');
   const [urgency, setUrgency] = useState<'standard' | 'express'>('standard');
@@ -87,14 +83,16 @@ export const QuoteCalculator: React.FC<QuoteCalculatorProps> = ({
   };
 
   const handleSendToForm = () => {
-    onProceedToForm({
-      serviceNames: activeServices.map(s => s.name),
-      scale: currentScale.label,
-      totalUSD: finalTotalUSD,
-      totalBOB: finalTotalBOB,
-      timeline: timelineString
-    });
+    onProceedToForm(getQuoteSummary());
   };
+
+  const getQuoteSummary = (): QuoteSummary => ({
+    serviceNames: activeServices.map(s => s.name),
+    scale: currentScale.label,
+    totalUSD: finalTotalUSD,
+    totalBOB: finalTotalBOB,
+    timeline: timelineString,
+  });
 
   return (
     <section id="calculadora" className="py-20 md:py-28 bg-[#181818] border-t border-neutral-800">
@@ -384,7 +382,7 @@ export const QuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                 </a>
 
                 <button
-                  onClick={onOpenScheduler}
+                  onClick={() => onScheduleQuote(getQuoteSummary())}
                   className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 rounded transition-colors"
                 >
                   <Calendar className="w-4 h-4 text-[#1FBBA3]" />

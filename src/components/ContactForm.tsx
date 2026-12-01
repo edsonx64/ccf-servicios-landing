@@ -1,15 +1,9 @@
 import React, { useState } from 'react';
-import { QuoteLead } from '../types';
+import { QuoteLead, QuoteSummary } from '../types';
 import { Send, MessageSquare, CheckCircle, Calendar, Sparkles, ShieldCheck } from 'lucide-react';
 
 interface ContactFormProps {
-  initialQuoteData: {
-    serviceNames: string[];
-    scale: string;
-    totalUSD: number;
-    totalBOB: number;
-    timeline: string;
-  } | null;
+  initialQuoteData: QuoteSummary | null;
   onSubmitLead: (lead: QuoteLead) => void;
   onOpenScheduler: () => void;
   onOpenPrivacy?: () => void;
@@ -28,10 +22,12 @@ export const ContactForm: React.FC<ContactFormProps> = ({
   const [location, setLocation] = useState('Cochabamba, Bolivia');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !phone || !brand) return;
+    if (!name.trim() || !email.trim() || !phone.trim() || !brand.trim() || isSubmitting) return;
 
     const newLead: QuoteLead = {
       id: `COT-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -49,8 +45,31 @@ export const ContactForm: React.FC<ContactFormProps> = ({
       status: 'nuevo'
     };
 
-    onSubmitLead(newLead);
-    setSubmitted(true);
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      const response = await fetch('/api/proposals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientName: name.trim(),
+          brandName: brand.trim(),
+          clientEmail: email.trim(),
+          clientPhone: phone.trim(),
+          location: location.trim(),
+          message: message.trim(),
+          quote: initialQuoteData,
+        }),
+      });
+      const result: { error?: string } = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No pudimos enviar tu solicitud. Inténtalo nuevamente.');
+      onSubmitLead(newLead);
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'No pudimos enviar tu solicitud. Inténtalo nuevamente.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getWhatsAppDirectLink = () => {
@@ -246,11 +265,14 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                 <div className="pt-2 space-y-2.5">
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#E0445C] hover:bg-[#c9354b] rounded transition-all shadow-lg shadow-[#E0445C]/25 flex items-center justify-center gap-2"
+                    disabled={isSubmitting}
+                    className="w-full py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#E0445C] hover:bg-[#c9354b] disabled:opacity-60 rounded transition-all shadow-lg shadow-[#E0445C]/25 flex items-center justify-center gap-2"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Enviar Solicitud de Propuesta Formal</span>
+                    <span>{isSubmitting ? 'Enviando solicitud…' : 'Enviar Solicitud de Propuesta Formal'}</span>
                   </button>
+
+                  {submitError && <p role="alert" className="text-xs text-red-400 text-center">{submitError}</p>}
 
                   <a
                     href={getWhatsAppDirectLink()}

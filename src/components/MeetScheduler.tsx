@@ -1,34 +1,21 @@
 import React, { useState } from 'react';
-import { 
-  Calendar, 
-  Clock, 
-  Video, 
-  CheckCircle, 
-  ExternalLink, 
-  Download, 
-  Phone, 
-  Sparkles,
-  X,
-  User,
-  Building,
-  Mail
-} from 'lucide-react';
-import { MeetBooking } from '../types';
+import { Calendar, Clock, Video, CheckCircle, Phone, X } from 'lucide-react';
+import { MeetBooking, QuoteSummary } from '../types';
 
 interface MeetSchedulerProps {
   isOpen: boolean;
   onClose: () => void;
-  onBookingConfirmed: (booking: MeetBooking) => void;
   initialBrandName?: string;
   initialServiceFocus?: string;
+  quoteSummary?: QuoteSummary | null;
 }
 
 export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
   isOpen,
   onClose,
-  onBookingConfirmed,
   initialBrandName = '',
-  initialServiceFocus = ''
+  initialServiceFocus = '',
+  quoteSummary = null,
 }) => {
   // Morning slots: 9:00 AM to 11:00 AM (30 min duration)
   const morningSlots = [
@@ -87,33 +74,57 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState<MeetBooking | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [emailWarning, setEmailWarning] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !phone) return;
+    if (!name.trim() || !brand.trim() || !email.trim() || !phone.trim() || isSubmitting) return;
 
-    // Unique meet link
-    const roomCode = `ccf-fashion-${Math.random().toString(36).substring(2, 7)}`;
-    const meetLink = `https://meet.google.com/${roomCode}`;
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientName: name.trim(),
+          brandName: brand.trim(),
+          clientEmail: email.trim(),
+          clientPhone: phone.trim(),
+          date: selectedDate,
+          timeSlot: selectedSlot,
+          quote: quoteSummary,
+        }),
+      });
+      const result: {
+        booking?: MeetBooking;
+        emailSent?: boolean;
+        warning?: string;
+        error?: string;
+        errors?: Partial<Record<'clientName' | 'brandName' | 'clientEmail' | 'clientPhone' | 'date' | 'timeSlot', string>>;
+      } = await response.json();
+      if (!response.ok || !result.booking) {
+        const validationMessage = Object.values(result.errors || {}).filter(Boolean).join(' ');
+        throw new Error(validationMessage || result.error || 'No pudimos guardar tu reserva. Inténtalo nuevamente.');
+      }
 
-    const newBooking: MeetBooking = {
-      id: `MEET-${Date.now().toString().slice(-5)}`,
-      clientName: name,
-      clientEmail: email,
-      clientPhone: phone,
-      brandName: brand || 'Marca de Moda',
-      date: selectedDate,
-      timeSlot: selectedSlot,
-      durationMinutes: 30,
-      meetLink,
-      status: 'confirmed',
-      createdAt: new Date().toISOString()
-    };
-
-    setConfirmedBooking(newBooking);
-    onBookingConfirmed(newBooking);
+      setConfirmedBooking(result.booking);
+      setEmailWarning(result.emailSent === false
+        ? result.warning || 'La cita quedó confirmada, pero no se pudo enviar el correo.'
+        : '');
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error && !(error instanceof TypeError)
+          ? error.message
+          : 'No pudimos guardar tu reserva. Inténtalo nuevamente.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Google Calendar URL generator
@@ -145,35 +156,11 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
     }
     const endFormatted = `${cleanDate}T${String(endHour).padStart(2, '0')}${String(endMin).padStart(2, '0')}00`;
 
-    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${startFormatted}/${endFormatted}`;
-  };
-
-  // Generate downloadable ICS file
-  const downloadIcsFile = (booking: MeetBooking) => {
-    const icsContent = 
-`BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//Cochabamba College of Fashion//Digital Ecosystems//ES
-BEGIN:VEVENT
-SUMMARY:Consultoría Digital Fashion: ${booking.brandName}
-DESCRIPTION:Reunión virtual estratégica de 30 minutos a través de Google Meet: ${booking.meetLink}
-LOCATION:${booking.meetLink}
-STATUS:CONFIRMED
-END:VEVENT
-END:VCALENDAR`;
-
-    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `reunion-meet-${booking.brandName.toLowerCase().replace(/\s+/g, '-')}.ics`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${startFormatted}/${endFormatted}&ctz=America/La_Paz`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto" style={{ alignItems: 'safe center' }}>
       <div className="bg-[#181818] border border-neutral-700 rounded-2xl max-w-xl w-full p-6 sm:p-8 space-y-6 my-8 relative shadow-2xl">
         {/* Close Button */}
         <button
@@ -339,9 +326,14 @@ END:VCALENDAR`;
 
               {/* Submit CTA */}
               <div className="pt-2">
+                {submitError && (
+                  <p role="alert" className="mb-3 text-xs text-red-400">{submitError}</p>
+                )}
+                {isSubmitting && <p role="status" className="mb-3 text-xs text-neutral-300">Guardando reserva…</p>}
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#E0445C] hover:bg-[#c9354b] rounded transition-all shadow-lg shadow-[#E0445C]/25 flex items-center justify-center gap-2"
+                  disabled={isSubmitting}
+                  className="w-full py-3 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#E0445C] hover:bg-[#c9354b] disabled:opacity-60 disabled:cursor-wait rounded transition-all shadow-lg shadow-[#E0445C]/25 flex items-center justify-center gap-2"
                 >
                   <Video className="w-4 h-4" />
                   <span>Confirmar Reunión en Google Meet ({selectedSlot})</span>
@@ -350,80 +342,39 @@ END:VCALENDAR`;
             </form>
           </>
         ) : (
-          /* Confirmation State with Meet Link & Calendar Export */
           <div className="space-y-6 text-center py-4">
             <div className="w-14 h-14 bg-[#1FBBA3]/20 border border-[#1FBBA3] text-[#1FBBA3] rounded-full mx-auto flex items-center justify-center">
               <CheckCircle className="w-8 h-8" />
             </div>
 
-            <div className="space-y-2">
-              <span className="text-xs font-mono text-[#1FBBA3] uppercase tracking-wider">
-                Cita Confirmada con Éxito
-              </span>
-              <h3 className="font-display text-3xl font-bold text-white">
-                ¡NOS VEMOS EN GOOGLE MEET!
-              </h3>
-              <p className="text-xs sm:text-sm text-neutral-300 max-w-md mx-auto">
-                Hemos reservado 30 minutos exclusivos para analizar la estrategia y tecnología de <strong className="text-white">{confirmedBooking.brandName}</strong>.
-              </p>
+            <h3 className="font-display text-2xl font-bold text-white">
+              Reunión confirmada
+            </h3>
+
+            <div className="p-4 bg-neutral-900 border border-neutral-700 rounded-xl flex items-center justify-between gap-3 text-left text-xs">
+              <span className="text-neutral-400">Fecha: <strong className="text-white">{confirmedBooking.date}</strong></span>
+              <span className="text-neutral-400">Horario: <strong className="text-[#1FBBA3]">{confirmedBooking.timeSlot}</strong></span>
             </div>
 
-            {/* Meet Link Highlight Box */}
-            <div className="p-4 bg-neutral-900 border border-neutral-700 rounded-xl space-y-3 text-left">
-              <div className="flex items-center justify-between text-xs text-neutral-400">
-                <span>Fecha: <strong className="text-white">{confirmedBooking.date}</strong></span>
-                <span>Horario: <strong className="text-[#1FBBA3]">{confirmedBooking.timeSlot}</strong></span>
-              </div>
+            {emailWarning && (
+              <p role="status" className="text-xs text-amber-300">{emailWarning}</p>
+            )}
 
-              <div className="pt-2 border-t border-neutral-800 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="text-[10px] text-neutral-400 block font-mono">Enlace Directo Google Meet:</span>
-                  <a
-                    href={confirmedBooking.meetLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-[#E0445C] hover:underline font-mono truncate block"
-                  >
-                    {confirmedBooking.meetLink}
-                  </a>
-                </div>
-                <a
-                  href={confirmedBooking.meetLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 rounded flex items-center gap-1 shrink-0"
-                >
-                  <span>Abrir Meet</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
+            <a
+              href={getGoogleCalendarUrl(confirmedBooking)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-2.5 px-3 text-xs font-semibold text-neutral-200 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded flex items-center justify-center gap-1.5"
+            >
+              <Calendar className="w-3.5 h-3.5 text-[#1FBBA3]" />
+              <span>Añadir a Google Calendar</span>
+            </a>
 
-            {/* Calendar & WhatsApp Actions */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
               <a
-                href={getGoogleCalendarUrl(confirmedBooking)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-2.5 px-3 text-xs font-semibold text-neutral-200 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded flex items-center justify-center gap-1.5"
-              >
-                <Calendar className="w-3.5 h-3.5 text-[#1FBBA3]" />
-                <span>Añadir a Google Calendar</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => downloadIcsFile(confirmedBooking)}
-                className="py-2.5 px-3 text-xs font-semibold text-neutral-200 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded flex items-center justify-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5 text-[#E0445C]" />
-                <span>Descargar Archivo .ICS</span>
-              </button>
-            </div>
-
-            <div className="pt-2">
-              <a
-                href={`https://wa.me/59178298222?text=Hola,%20acabo%20de%20agendar%20una%20reuni%C3%B3n%20en%20Google%20Meet%20para%20el%20${confirmedBooking.date}%20a%20las%20${confirmedBooking.timeSlot}%20para%20la%20marca%20${encodeURIComponent(confirmedBooking.brandName)}.`}
+                href={`https://wa.me/59178298222?text=${encodeURIComponent(
+                  `Hola, agendé una reunión para el ${confirmedBooking.date} a las ${confirmedBooking.timeSlot}.`
+                )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-xs font-semibold text-[#25D366] hover:underline"
@@ -436,6 +387,7 @@ END:VCALENDAR`;
             <button
               onClick={() => {
                 setConfirmedBooking(null);
+                setEmailWarning('');
                 onClose();
               }}
               className="py-2 px-6 text-xs text-neutral-400 hover:text-white"

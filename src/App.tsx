@@ -18,7 +18,7 @@ import { Footer } from './components/Footer';
 import { MeetScheduler } from './components/MeetScheduler';
 import { PrivacyTermsModal } from './components/PrivacyTermsModal';
 import { INITIAL_LEADS } from './data/servicesData';
-import { QuoteLead, MeetBooking } from './types';
+import { QuoteLead, QuoteSummary } from './types';
 import { MessageSquare, Calendar } from 'lucide-react';
 
 export default function App() {
@@ -30,13 +30,8 @@ export default function App() {
   ]);
 
   // Lead / Quote calculation snapshot transferred to form
-  const [formQuoteSnapshot, setFormQuoteSnapshot] = useState<{
-    serviceNames: string[];
-    scale: string;
-    totalUSD: number;
-    totalBOB: number;
-    timeline: string;
-  } | null>(null);
+  const [formQuoteSnapshot, setFormQuoteSnapshot] = useState<QuoteSummary | null>(null);
+  const [schedulerQuoteSnapshot, setSchedulerQuoteSnapshot] = useState<QuoteSummary | null>(null);
 
   // Modals state
   const [isSchedulerOpen, setIsSchedulerOpen] = useState(false);
@@ -87,13 +82,7 @@ export default function App() {
   };
 
   // Transfer from calculator to contact form
-  const handleProceedToForm = (summary: {
-    serviceNames: string[];
-    scale: string;
-    totalUSD: number;
-    totalBOB: number;
-    timeline: string;
-  }) => {
+  const handleProceedToForm = (summary: QuoteSummary) => {
     setFormQuoteSnapshot(summary);
     const formEl = document.getElementById('contacto');
     if (formEl) {
@@ -101,31 +90,19 @@ export default function App() {
     }
   };
 
+  const openScheduler = () => {
+    setSchedulerQuoteSnapshot(null);
+    setIsSchedulerOpen(true);
+  };
+
+  const openSchedulerForQuote = (summary: QuoteSummary) => {
+    setSchedulerQuoteSnapshot(summary);
+    setIsSchedulerOpen(true);
+  };
+
   // Add new lead from contact form
   const handleLeadSubmitted = (newLead: QuoteLead) => {
     setLeads(prev => [newLead, ...prev]);
-  };
-
-  // Handle meeting booking confirmation
-  const handleBookingConfirmed = (booking: MeetBooking) => {
-    // Also record it into CRM leads
-    const meetLead: QuoteLead = {
-      id: `COT-${Math.floor(1000 + Math.random() * 9000)}`,
-      createdAt: booking.createdAt,
-      clientName: booking.clientName,
-      brandName: booking.brandName,
-      email: booking.clientEmail,
-      phone: booking.clientPhone,
-      scale: 'Consultoría Estratégica',
-      selectedServices: ['Sesión de Diagnóstico Google Meet (30 min)'],
-      totalEstimateUSD: 0,
-      totalEstimateBOB: 0,
-      estimatedWeeks: '30 min sesión',
-      scheduledMeet: `${booking.date} · ${booking.timeSlot}`,
-      status: 'reunion_agendada',
-      notes: `Enlace de Meet generado: ${booking.meetLink}`
-    };
-    setLeads(prev => [meetLead, ...prev]);
   };
 
   const handleOpenPrivacy = (tab: 'privacy' | 'terms' | 'nda' = 'privacy') => {
@@ -137,13 +114,13 @@ export default function App() {
     <div className="min-h-screen bg-[#141414] text-neutral-100 flex flex-col font-sans selection:bg-[#E0445C] selection:text-white">
       {/* Top Navbar */}
       <Navbar
-        onOpenScheduler={() => setIsSchedulerOpen(true)}
+        onOpenScheduler={openScheduler}
       />
 
       {/* Main Page Flow */}
       <main className="flex-1">
         {/* 1. Hero Section */}
-        <Hero onOpenScheduler={() => setIsSchedulerOpen(true)} />
+        <Hero onOpenScheduler={openScheduler} />
 
         {/* 2. ¿Por Qué Esto Importa? Hard Data & Strategy */}
         <WhyItMatters />
@@ -159,7 +136,8 @@ export default function App() {
           onToggleService={handleToggleService}
           onApplyPreset={handleApplyPreset}
           onProceedToForm={handleProceedToForm}
-          onOpenScheduler={() => setIsSchedulerOpen(true)}
+          onOpenScheduler={openScheduler}
+          onScheduleQuote={openSchedulerForQuote}
         />
 
         {/* 5. Real-Time Profitability & ROI Dashboard */}
@@ -170,7 +148,7 @@ export default function App() {
 
         {/* 6. Portfolio Showcase (Carrusel de Proyectos de Transformación Digital) */}
         <PortfolioShowcase
-          onOpenScheduler={() => setIsSchedulerOpen(true)}
+          onOpenScheduler={openScheduler}
           onSelectServiceForQuote={handleSelectServiceFromShowcase}
         />
 
@@ -178,28 +156,28 @@ export default function App() {
         <Testimonials />
 
         {/* 7. Frequently Asked Questions (Pre-Sales & Technical Requirements) */}
-        <FaqSection onOpenScheduler={() => setIsSchedulerOpen(true)} />
+        <FaqSection onOpenScheduler={openScheduler} />
 
         {/* 8. High-Conversion Contact Form */}
         <ContactForm
           initialQuoteData={formQuoteSnapshot}
           onSubmitLead={handleLeadSubmitted}
-          onOpenScheduler={() => setIsSchedulerOpen(true)}
+          onOpenScheduler={openScheduler}
           onOpenPrivacy={() => handleOpenPrivacy('nda')}
         />
       </main>
 
       {/* Corporate Footer */}
       <Footer
-        onOpenScheduler={() => setIsSchedulerOpen(true)}
+        onOpenScheduler={openScheduler}
         onOpenPrivacy={handleOpenPrivacy}
       />
 
       {/* Google Meet 30-min Booking Modal */}
       <MeetScheduler
         isOpen={isSchedulerOpen}
-        onClose={() => setIsSchedulerOpen(false)}
-        onBookingConfirmed={handleBookingConfirmed}
+        onClose={() => { setIsSchedulerOpen(false); setSchedulerQuoteSnapshot(null); }}
+        quoteSummary={schedulerQuoteSnapshot}
       />
 
       {/* Privacy, Terms of Service & NDA Modal */}
@@ -212,7 +190,7 @@ export default function App() {
       {/* Floating Fast Conversion Bar (WhatsApp & Google Meet quick triggers) */}
       <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2">
         <button
-          onClick={() => setIsSchedulerOpen(true)}
+          onClick={openScheduler}
           className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 hover:text-white border border-neutral-700/80 rounded-full shadow-lg backdrop-blur-md text-xs font-semibold transition-all hover:scale-105"
         >
           <Calendar className="w-4 h-4 text-[#1FBBA3]" />

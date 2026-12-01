@@ -58,6 +58,14 @@ export interface MeetBooking {
   createdAt: string;
 }
 
+export interface QuoteSummary {
+  serviceNames: string[];
+  scale: string;
+  totalUSD: number;
+  totalBOB: number;
+  timeline: string;
+}
+
 export interface QuoteLead {
   id: string;
   createdAt: string;
