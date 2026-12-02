@@ -6,6 +6,7 @@ import { TurnstileWidget } from './TurnstileWidget';
 interface MeetSchedulerProps {
   isOpen: boolean;
   onClose: () => void;
+  onBookingConfirmed?: () => void;
   initialBrandName?: string;
   initialServiceFocus?: string;
   quoteSummary?: QuoteSummary | null;
@@ -14,6 +15,7 @@ interface MeetSchedulerProps {
 export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
   isOpen,
   onClose,
+  onBookingConfirmed,
   initialBrandName = '',
   initialServiceFocus = '',
   quoteSummary = null,
@@ -117,6 +119,7 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
       }
 
       setConfirmedBooking(result.booking);
+      onBookingConfirmed?.();
       setTurnstileToken('');
       setEmailWarning(result.emailSent === false
         ? result.warning || 'La cita quedó confirmada, pero no se pudo enviar el correo.'

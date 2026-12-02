@@ -5,9 +5,10 @@ import { Phone, Mail, Clock, ShieldCheck, MapPin } from 'lucide-react';
 interface FooterProps {
   onOpenScheduler: () => void;
   onOpenPrivacy: (tab?: 'privacy' | 'terms' | 'nda') => void;
+  onManageCookies: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenScheduler, onOpenPrivacy }) => {
+export const Footer: React.FC<FooterProps> = ({ onOpenScheduler, onOpenPrivacy, onManageCookies }) => {
   return (
     <footer className="bg-[#0F0F0F] border-t border-neutral-800 text-neutral-400 py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -151,6 +152,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenScheduler, onOpenPrivacy }
               className="text-neutral-400 hover:text-white transition-colors"
             >
               Políticas de Privacidad
+            </button>
+            <span aria-hidden="true" className="text-neutral-600">·</span>
+            <button
+              onClick={onManageCookies}
+              className="text-neutral-400 hover:text-white transition-colors"
+            >
+              Preferencias de cookies
             </button>
             <span aria-hidden="true" className="text-neutral-600">·</span>
             <button

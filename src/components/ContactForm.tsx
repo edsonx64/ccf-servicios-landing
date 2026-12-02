@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { QuoteLead, QuoteSummary } from '../types';
 import { Send, MessageSquare, CheckCircle, Calendar, Sparkles, ShieldCheck } from 'lucide-react';
 import { TurnstileWidget } from './TurnstileWidget';
@@ -6,6 +6,7 @@ import { TurnstileWidget } from './TurnstileWidget';
 interface ContactFormProps {
   initialQuoteData: QuoteSummary | null;
   onSubmitLead: (lead: QuoteLead) => void;
+  onFormStart?: () => void;
   onOpenScheduler: () => void;
   onOpenPrivacy?: () => void;
 }
@@ -13,6 +14,7 @@ interface ContactFormProps {
 export const ContactForm: React.FC<ContactFormProps> = ({
   initialQuoteData,
   onSubmitLead,
+  onFormStart,
   onOpenScheduler,
   onOpenPrivacy
 }) => {
@@ -27,6 +29,15 @@ export const ContactForm: React.FC<ContactFormProps> = ({
   const [submitError, setSubmitError] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetVersion, setTurnstileResetVersion] = useState(0);
+  const formStartTracked = useRef(false);
+
+  const handleFormStart = (event: React.SyntheticEvent<HTMLFormElement>) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
+    if (formStartTracked.current) return;
+    formStartTracked.current = true;
+    onFormStart?.();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,7 +174,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
           {/* Right Column: High-conversion Form */}
           <div className="lg:col-span-7 bg-[#1C1C1C] border border-neutral-800 rounded-2xl p-6 sm:p-9 shadow-2xl relative">
             {!submitted ? (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} onFocusCapture={handleFormStart} onChangeCapture={handleFormStart} className="space-y-4">
                 {/* Pre-filled Scope Summary Banner */}
                 {initialQuoteData && (
                   <div className="p-4 bg-[#141414] border border-[#E0445C]/40 rounded-lg space-y-1.5 mb-4">

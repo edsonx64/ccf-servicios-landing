@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, ShieldCheck, Lock, FileText, CheckCircle2 } from 'lucide-react';
 
 interface PrivacyTermsModalProps {
@@ -13,6 +13,10 @@ export const PrivacyTermsModal: React.FC<PrivacyTermsModalProps> = ({
   initialTab = 'privacy'
 }) => {
   const [activeTab, setActiveTab] = useState<'privacy' | 'terms' | 'nda'>(initialTab);
+
+  useEffect(() => {
+    if (isOpen) setActiveTab(initialTab);
+  }, [initialTab, isOpen]);
 
   if (!isOpen) return null;
 
@@ -102,6 +106,15 @@ export const PrivacyTermsModal: React.FC<PrivacyTermsModalProps> = ({
                   <li>Coordinar las reuniones virtuales de consultoría de 30 minutos a través de Google Meet.</li>
                   <li>Establecer contacto directo por canales oficiales autorizados por el cliente.</li>
                 </ul>
+              </div>
+
+              <div>
+                <h4 className="text-sm font-bold text-white mb-1">
+                  Cookies de Marketing y Meta Pixel
+                </h4>
+                <p>
+                  Con tu consentimiento, utilizamos Meta Pixel para medir visitas e interacciones en esta plataforma. Si aceptas las cookies de marketing, Meta puede recibir datos de navegación y eventos como visitas, uso de secciones, envíos exitosos de formularios, citas confirmadas e interacciones con WhatsApp. Puedes rechazar o cambiar tu elección en cualquier momento desde “Preferencias de cookies” en el pie de página.
+                </p>
               </div>
 
               <div>
@@ -199,7 +212,7 @@ export const PrivacyTermsModal: React.FC<PrivacyTermsModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 text-xs font-semibold text-white bg-[#E0445C] hover:bg-[#c9354b] rounded transition-colors"
           >
-            Entendido y Aceptar
+            Cerrar
           </button>
         </div>
       </div>

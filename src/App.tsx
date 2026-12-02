@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { WhyItMatters } from './components/WhyItMatters';
@@ -17,11 +17,28 @@ import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
 import { MeetScheduler } from './components/MeetScheduler';
 import { PrivacyTermsModal } from './components/PrivacyTermsModal';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { INITIAL_LEADS } from './data/servicesData';
 import { QuoteLead, QuoteSummary } from './types';
 import { MessageSquare, Calendar } from 'lucide-react';
+import { grantMetaPixelConsent, revokeMetaPixelConsent, trackMetaPixelEvent } from './metaPixel';
+
+type MarketingConsent = 'accepted' | 'rejected' | null;
+const MARKETING_CONSENT_KEY = 'ccf_meta_marketing_consent_v1';
+
+const readMarketingConsent = (): MarketingConsent => {
+  try {
+    const saved = localStorage.getItem(MARKETING_CONSENT_KEY);
+    return saved === 'accepted' || saved === 'rejected' ? saved : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function App() {
+  const [marketingConsent, setMarketingConsent] = useState<MarketingConsent>(readMarketingConsent);
+  const [isCookieBannerOpen, setIsCookieBannerOpen] = useState(() => readMarketingConsent() === null);
+  const viewedMarketingSections = useRef(new Set<string>());
   // Selected services state in calculator and ROI simulator
   const [selectedServices, setSelectedServices] = useState<string[]>([
     'web_ecommerce',
@@ -57,6 +74,59 @@ export default function App() {
     }
   }, [leads]);
 
+  useEffect(() => {
+    if (marketingConsent === 'accepted') {
+      grantMetaPixelConsent();
+    } else {
+      revokeMetaPixelConsent();
+    }
+  }, [marketingConsent]);
+
+  useEffect(() => {
+    if (marketingConsent !== 'accepted') return;
+    if (!('IntersectionObserver' in window)) return;
+
+    const sectionEvents = new Map([
+      ['calculadora', 'CalculatorView'],
+      ['portfolio', 'SuccessCasesView'],
+      ['faq', 'FAQView'],
+    ]);
+    const viewedSections = viewedMarketingSections.current;
+    const initializedSections = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const sectionId = (entry.target as HTMLElement).id;
+        const eventName = sectionEvents.get(sectionId);
+        if (!eventName || !initializedSections.has(sectionId)) {
+          initializedSections.add(sectionId);
+          return;
+        }
+        if (viewedSections.has(sectionId) || !entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+
+        viewedSections.add(sectionId);
+        trackMetaPixelEvent(eventName, true);
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.5 });
+
+    sectionEvents.forEach((_, sectionId) => {
+      const section = document.getElementById(sectionId);
+      if (section) observer.observe(section);
+    });
+
+    return () => observer.disconnect();
+  }, [marketingConsent]);
+
+  const saveMarketingConsent = (consent: Exclude<MarketingConsent, null>) => {
+    try {
+      localStorage.setItem(MARKETING_CONSENT_KEY, consent);
+    } catch {
+      // Keep the choice for this page view if browser storage is unavailable.
+    }
+    setMarketingConsent(consent);
+    setIsCookieBannerOpen(false);
+  };
+
   // Handlers for services
   const handleToggleService = (serviceId: string) => {
     setSelectedServices(prev =>
@@ -91,17 +161,30 @@ export default function App() {
   };
 
   const openScheduler = () => {
+    trackMetaPixelEvent('ScheduleStart', true);
     setSchedulerQuoteSnapshot(null);
     setIsSchedulerOpen(true);
   };
 
   const openSchedulerForQuote = (summary: QuoteSummary) => {
+    trackMetaPixelEvent('ScheduleStart', true);
     setSchedulerQuoteSnapshot(summary);
     setIsSchedulerOpen(true);
   };
 
+  const handleFormStart = () => trackMetaPixelEvent('FormStart', true);
+  const handleBookingConfirmed = () => trackMetaPixelEvent('Schedule');
+  const handleWhatsAppClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest('a[href]');
+    if (link instanceof HTMLAnchorElement && link.href.startsWith('https://wa.me/')) {
+      trackMetaPixelEvent('Contact');
+    }
+  };
+
   // Add new lead from contact form
   const handleLeadSubmitted = (newLead: QuoteLead) => {
+    trackMetaPixelEvent('Lead');
     setLeads(prev => [newLead, ...prev]);
   };
 
@@ -111,7 +194,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#141414] text-neutral-100 flex flex-col font-sans selection:bg-[#E0445C] selection:text-white">
+    <div
+      className="min-h-screen bg-[#141414] text-neutral-100 flex flex-col font-sans selection:bg-[#E0445C] selection:text-white"
+      onClickCapture={handleWhatsAppClick}
+    >
       {/* Top Navbar */}
       <Navbar
         onOpenScheduler={openScheduler}
@@ -162,6 +248,7 @@ export default function App() {
         <ContactForm
           initialQuoteData={formQuoteSnapshot}
           onSubmitLead={handleLeadSubmitted}
+          onFormStart={handleFormStart}
           onOpenScheduler={openScheduler}
           onOpenPrivacy={() => handleOpenPrivacy('nda')}
         />
@@ -171,6 +258,7 @@ export default function App() {
       <Footer
         onOpenScheduler={openScheduler}
         onOpenPrivacy={handleOpenPrivacy}
+        onManageCookies={() => setIsCookieBannerOpen(true)}
       />
 
       {/* Google Meet 30-min Booking Modal */}
@@ -178,6 +266,7 @@ export default function App() {
         isOpen={isSchedulerOpen}
         onClose={() => { setIsSchedulerOpen(false); setSchedulerQuoteSnapshot(null); }}
         quoteSummary={schedulerQuoteSnapshot}
+        onBookingConfirmed={handleBookingConfirmed}
       />
 
       {/* Privacy, Terms of Service & NDA Modal */}
@@ -186,6 +275,14 @@ export default function App() {
         onClose={() => setIsPrivacyOpen(false)}
         initialTab={privacyTab}
       />
+
+      {isCookieBannerOpen && (
+        <CookieConsentBanner
+          onAccept={() => saveMarketingConsent('accepted')}
+          onReject={() => saveMarketingConsent('rejected')}
+          onOpenPrivacy={() => handleOpenPrivacy('privacy')}
+        />
+      )}
 
       {/* Floating Fast Conversion Bar (WhatsApp & Google Meet quick triggers) */}
       <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2">
