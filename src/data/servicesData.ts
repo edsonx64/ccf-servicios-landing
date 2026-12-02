@@ -1,3 +1,6 @@
+import projectImage1 from '../assets/images/hero_fashion_tech_1790307650540.jpg';
+import projectImage2 from '../assets/images/showroom_ar_vr_fashion_1790307660995.jpg';
+import projectImage3 from '../assets/images/retail_bi_dashboard_1790307671182.jpg';
 import { ServiceCategory, ServiceItem } from '../types';
 
 export const SERVICES_LIST: ServiceItem[] = [
@@ -162,7 +165,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     description: 'Sitios web de alto rendimiento, e-commerce e integración con pasarelas de pago para convertir tráfico en ventas.',
     services: [SERVICES_LIST[0]],
     highlightMetric: '+45% en conversión móvil',
-    image: '/src/assets/images/hero_fashion_tech_1790307650540.jpg'
+    image: projectImage1
   },
   {
     id: 'apps',
@@ -190,7 +193,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     description: 'Crea experiencias inmersivas con showrooms digitales, RA, RV y gemelos digitales para llevar tu marca más allá del punto de venta.',
     services: [SERVICES_LIST[3]],
     highlightMetric: '+3x tiempo de interacción',
-    image: '/src/assets/images/showroom_ar_vr_fashion_1790307660995.jpg'
+    image: projectImage2
   },
   {
     id: 'intelligence',
@@ -209,7 +212,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     description: 'Convierte datos de ventas, clientes, productos y comportamiento en decisiones estratégicas, predicciones y oportunidades de crecimiento.',
     services: [SERVICES_LIST[5]],
     highlightMetric: '+30% ROI en marcas con datos',
-    image: '/src/assets/images/retail_bi_dashboard_1790307671182.jpg'
+    image: projectImage3
   },
   {
     id: 'marketing',

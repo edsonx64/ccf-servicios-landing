@@ -1,3 +1,4 @@
+import projectImage1 from '../assets/images/showroom_ar_vr_fashion_1790307660995.jpg';
 import React, { useState } from 'react';
 import { SERVICES_LIST, SERVICE_CATEGORIES } from '../data/servicesData';
 import { ServiceItem } from '../types';
@@ -170,7 +171,7 @@ export const ServicesShowcase: React.FC<ServicesShowcaseProps> = ({ onSelectServ
                   {isMarquee && service.id === 'showrooms_ar_vr' && (
                     <div className="mb-6 rounded overflow-hidden aspect-[21/9] border border-neutral-800 relative">
                       <img
-                        src="/src/assets/images/showroom_ar_vr_fashion_1790307660995.jpg"
+                        src={projectImage1}
                         alt="Showroom Digital y Realidad Aumentada para Moda"
                         className="w-full h-full object-cover object-center"
                         referrerPolicy="no-referrer"

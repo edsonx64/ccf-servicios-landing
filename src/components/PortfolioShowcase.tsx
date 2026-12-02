@@ -1,3 +1,8 @@
+import projectImage1 from '../assets/images/aura_ecommerce_flagship_1794194748469.jpg';
+import projectImage2 from '../assets/images/kantu_webar_showroom_1794194749117.jpg';
+import projectImage3 from '../assets/images/retail_pos_fashion_erp_1794194277995.jpg';
+import projectImage4 from '../assets/images/leather_bi_analytics_1794194749661.jpg';
+import projectImage5 from '../assets/images/fashion_mobile_ai_app_1794194279028.jpg';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   ChevronLeft, 
@@ -47,7 +52,7 @@ export const PortfolioShowcase: React.FC<PortfolioShowcaseProps> = ({
       categoryLabel: 'E-Commerce & Digital Flagship',
       impactMetric: '+64% en conversión online y carga <1.1s',
       timeline: '4 semanas de desarrollo',
-      image: '/src/assets/images/aura_ecommerce_flagship_1794194748469.jpg',
+      image: projectImage1,
       summary: 'Diseño y despliegue de una tienda insignia digital para alta costura con lookbook editorial interactivo, checkout express con pasarelas locales (QR Simple, Libélula) e internacionales (Stripe), sincronización de tallas a medida y carga instantánea optimizada para compradores móviles.',
       deliverables: [
         'Arquitectura Headless Commerce con lookbook interactivo por colección',
@@ -65,7 +70,7 @@ export const PortfolioShowcase: React.FC<PortfolioShowcaseProps> = ({
       categoryLabel: 'Inmersivo & Realidad Aumentada',
       impactMetric: '-48% devoluciones de talla y +3x permanencia',
       timeline: '5 semanas de desarrollo',
-      image: '/src/assets/images/kantu_webar_showroom_1794194749117.jpg',
+      image: projectImage2,
       summary: 'Creación de un showroom digital 3D interactivo para presentar temporadas a clientes finales y distribuidores mayoristas de denim. Incorpora experiencia WebAR activable mediante escaneo de código QR en prendas físicas sin instalar aplicaciones, permitiendo visualizar la caída y detalles de costura.',
       deliverables: [
         'Showroom virtual 360° navegable para compradores mayoristas',
@@ -83,7 +88,7 @@ export const PortfolioShowcase: React.FC<PortfolioShowcaseProps> = ({
       categoryLabel: 'Operaciones & Retail Multitienda',
       impactMetric: '99.4% precisión de inventario en 6 sucursales',
       timeline: '6 semanas de despliegue',
-      image: '/src/assets/images/retail_pos_fashion_erp_1794194277995.jpg',
+      image: projectImage3,
       summary: 'Centralización operativa que unificó el inventario central de almacenes y 6 puntos de venta físicos en Cochabamba, La Paz y Santa Cruz con la tienda online. Sistema de facturación electrónica computarizada en línea (SIN) y terminales POS táctiles de respuesta inmediata.',
       deliverables: [
         'Punto de venta táctil sincronizado con stock central en tiempo real',
@@ -101,7 +106,7 @@ export const PortfolioShowcase: React.FC<PortfolioShowcaseProps> = ({
       categoryLabel: 'Inteligencia de Datos & KPIs',
       impactMetric: '+32% margen neto y cero sobreproducción textil',
       timeline: '4 semanas de desarrollo',
-      image: '/src/assets/images/leather_bi_analytics_1794194749661.jpg',
+      image: projectImage4,
       summary: 'Implementación de tableros de control ejecutivos que consolidan las ventas omnicanal, calculan el margen neto real por modelo y aplican modelos predictivos para calcular la reposición óptima de cuero y herrajes según estacionalidad y curvas de talla.',
       deliverables: [
         'Dashboard ejecutivo con KPIs clave de retail y margen de producto',
@@ -119,7 +124,7 @@ export const PortfolioShowcase: React.FC<PortfolioShowcaseProps> = ({
       categoryLabel: 'Inteligencia Artificial & Mobile',
       impactMetric: '82% consultas y reservas resueltas automáticamente',
       timeline: '3 semanas de desarrollo',
-      image: '/src/assets/images/fashion_mobile_ai_app_1794194279028.jpg',
+      image: projectImage5,
       summary: 'Despliegue de una app móvil VIP y asistente conversacional de inteligencia artificial conectado a WhatsApp Business e Instagram DM. El asistente asesora en tallas de calzado, recomienda combinaciones de carteras y coordina pedidos y entregas de forma automática las 24 horas.',
       deliverables: [
         'Agente conversacional entrenado con catálogo y políticas de cambio',

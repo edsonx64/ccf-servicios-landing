@@ -1,3 +1,4 @@
+import projectImage1 from '../assets/images/hero_fashion_tech_1790307650540.jpg';
 import React from 'react';
 import { ArrowRight, Calendar, MessageSquare, TrendingUp, Cpu, Sparkles } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
@@ -101,7 +102,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenScheduler }) => {
               {/* High-res generated fashion tech imagery */}
               <div className="relative aspect-[16/10] overflow-hidden bg-neutral-950">
                 <img
-                  src="/src/assets/images/hero_fashion_tech_1790307650540.jpg"
+                  src={projectImage1}
                   alt="Ecosistema Digital Fashion Tech"
                   className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-700"
                   referrerPolicy="no-referrer"

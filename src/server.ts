@@ -8,6 +8,7 @@ import { createCalendarMeeting, deleteCalendarMeeting, sendBookingEmail, sendPro
 import type { QuoteSummary } from './types';
 
 const app = express();
+app.set('trust proxy', 1);
 const port = Number(process.env.PORT || 3001);
 const databaseUrl = process.env.DATABASE_URL;
 
