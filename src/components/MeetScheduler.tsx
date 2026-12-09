@@ -53,7 +53,11 @@ export const MeetScheduler: React.FC<MeetSchedulerProps> = ({
       
       // Skip Sundays (0)
       if (dayOfWeek !== 0) {
-        const dateStr = nextDate.toISOString().split('T')[0];
+        const dateStr = [
+          nextDate.getFullYear(),
+          String(nextDate.getMonth() + 1).padStart(2, '0'),
+          String(nextDate.getDate()).padStart(2, '0'),
+        ].join('-');
         const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
         const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         
