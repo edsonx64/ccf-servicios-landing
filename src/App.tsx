@@ -25,6 +25,10 @@ import { grantMetaPixelConsent, revokeMetaPixelConsent, trackMetaPixelEvent } fr
 
 type MarketingConsent = 'accepted' | 'rejected' | null;
 const MARKETING_CONSENT_KEY = 'ccf_meta_marketing_consent_v1';
+const legalTabForPath = () => {
+  const path = window.location.pathname.replace(/\/$/, '');
+  return path === '/privacidad' ? 'privacy' : path === '/terminos' ? 'terms' : null;
+};
 
 const readMarketingConsent = (): MarketingConsent => {
   try {
@@ -52,8 +56,18 @@ export default function App() {
 
   // Modals state
   const [isSchedulerOpen, setIsSchedulerOpen] = useState(false);
-  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
-  const [privacyTab, setPrivacyTab] = useState<'privacy' | 'terms' | 'nda'>('privacy');
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(() => legalTabForPath() !== null);
+  const [privacyTab, setPrivacyTab] = useState<'privacy' | 'terms' | 'nda'>(() => legalTabForPath() ?? 'privacy');
+
+  useEffect(() => {
+    const syncLegalPath = () => {
+      const tab = legalTabForPath();
+      if (tab) setPrivacyTab(tab);
+      setIsPrivacyOpen(tab !== null);
+    };
+    window.addEventListener('popstate', syncLegalPath);
+    return () => window.removeEventListener('popstate', syncLegalPath);
+  }, []);
 
   // Leads list persisted in localStorage
   const [leads, setLeads] = useState<QuoteLead[]>(() => {
@@ -189,8 +203,23 @@ export default function App() {
   };
 
   const handleOpenPrivacy = (tab: 'privacy' | 'terms' | 'nda' = 'privacy') => {
+    if (tab !== 'nda') {
+      const path = tab === 'privacy' ? '/privacidad' : '/terminos';
+      if (window.location.pathname !== path) window.history.pushState(null, '', path);
+    }
     setPrivacyTab(tab);
     setIsPrivacyOpen(true);
+  };
+
+  const handleClosePrivacy = () => {
+    if (legalTabForPath()) window.history.replaceState(null, '', '/');
+    setIsPrivacyOpen(false);
+  };
+
+  const handleLegalTabChange = (tab: 'privacy' | 'terms' | 'nda') => {
+    if (!legalTabForPath()) return;
+    const path = tab === 'privacy' ? '/privacidad' : tab === 'terms' ? '/terminos' : '/';
+    window.history.replaceState(null, '', path);
   };
 
   return (
@@ -272,7 +301,8 @@ export default function App() {
       {/* Privacy, Terms of Service & NDA Modal */}
       <PrivacyTermsModal
         isOpen={isPrivacyOpen}
-        onClose={() => setIsPrivacyOpen(false)}
+        onClose={handleClosePrivacy}
+        onTabChange={handleLegalTabChange}
         initialTab={privacyTab}
       />
 

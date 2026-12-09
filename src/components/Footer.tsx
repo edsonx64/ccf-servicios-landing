@@ -147,12 +147,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenScheduler, onOpenPrivacy, 
               Preguntas Frecuentes (FAQ)
             </a>
             <span aria-hidden="true" className="text-neutral-600">·</span>
-            <button
-              onClick={() => onOpenPrivacy('privacy')}
+            <a
+              href="/privacidad"
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onOpenPrivacy('privacy');
+              }}
               className="text-neutral-400 hover:text-white transition-colors"
             >
               Políticas de Privacidad
-            </button>
+            </a>
             <span aria-hidden="true" className="text-neutral-600">·</span>
             <button
               onClick={onManageCookies}
@@ -161,12 +166,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenScheduler, onOpenPrivacy, 
               Preferencias de cookies
             </button>
             <span aria-hidden="true" className="text-neutral-600">·</span>
-            <button
-              onClick={() => onOpenPrivacy('terms')}
+            <a
+              href="/terminos"
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onOpenPrivacy('terms');
+              }}
               className="text-neutral-400 hover:text-white transition-colors"
             >
               Términos de Servicio
-            </button>
+            </a>
             <span aria-hidden="true" className="text-neutral-600">·</span>
             <button
               onClick={() => onOpenPrivacy('nda')}
